@@ -28,6 +28,8 @@ One run failed to load: the Three.js CDN closed the connection (net::ERR_CONNECT
 - Loud fights clipped (mix peak about 5 before the limiter).
 
 ## Not tested
-Human play, real phone, physical gamepad, real mouse pointer lock, listening to the sound, multiplayer across separate networks, GitHub Pages deploy.
+Human play, real phone, physical gamepad, real mouse pointer lock, listening to the sound, multiplayer across separate networks.
+
+Live site https://iam-abhijeet.github.io/Zombie-waves/ (2026-12-27): all files load; the two-tab host/join run above passed there with 0 console errors.
 
 Screenshot: qa-busy-jail.jpg (script-arranged scene).
