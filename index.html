@@ -14,12 +14,12 @@
 <div id="hud" class="hidden">
   <div id="vignette"></div><div id="scope"></div><div id="dmgdir"></div>
   <div id="cross"></div><div id="hit">✕</div>
-  <div id="tl"><div id="round">1</div><div id="left"></div><div id="timers"></div><div id="team"></div></div>
+  <div id="tl"><div class="pill" id="roundbox"><div id="round">1</div><div><small>Round</small><div id="left"></div></div></div><div id="timers"></div><div id="team"></div></div>
   <div id="tr"><div id="fps"></div></div>
-  <div id="bl"><div id="points">500</div><div id="perks"></div><div id="hpbar"><i></i></div><div id="stbar"><i></i></div></div>
-  <div id="br"><div id="wname"></div><div id="ammo"></div><div id="nades"></div></div>
-  <div id="prompt"></div><div id="banner"></div><div id="down"></div>
-  <button id="pausebtn">II</button>
+  <div id="bl"><div id="perks"></div><div class="pill" id="vitals"><div id="gains"></div><div class="line"><span id="points">500</span><span id="hpn"></span></div><div id="hpbar"><s></s><i></i></div><div id="stbar"><i></i></div></div></div>
+  <div id="br"><div class="pill" id="gunbox"><div id="slots"></div><div class="line"><div id="nades"></div><div id="ammo"></div></div><div id="wname"></div></div></div>
+  <div id="caps"></div><div id="prompt"></div><div id="banner"></div><div id="down"></div>
+  <button id="pausebtn" aria-label="Pause"><i></i><i></i></button>
 </div>
 
 <div id="touch" class="hidden">
@@ -28,73 +28,89 @@
   <button data-a="reload">⟳</button><button data-a="melee">KNIFE</button><button data-a="grenade">BOMB</button>
   <button data-a="interact">USE</button><button data-a="swap">SWAP</button><button data-a="sprint">RUN</button>
   <div id="editbar" class="hidden">
-    <span>Buttons drag karo</span>
+    <span>Drag the buttons</span>
     <label>Size <input type="range" id="tsize" min="0.6" max="1.6" step="0.05"></label>
     <label>Opacity <input type="range" id="topac" min="0.2" max="1" step="0.05"></label>
     <button id="treset">Reset</button><button id="tdone">Done</button>
   </div>
 </div>
 
+<div id="fade"></div>
 <section id="menu" class="screen">
-  <h1>ZOMBIE <b>WAVES</b></h1>
-  <label class="row">Naam <input id="pname" maxlength="12" autocomplete="off"></label>
-  <div id="chars" class="cards"></div>
-  <div id="maps" class="cards"></div>
-  <div class="row"><label><input type="checkbox" id="botToggle"> Bot saathi</label><select id="botChar"></select></div>
-  <button id="start" disabled>Loading…</button>
-  <div class="row wrap"><button class="alt" id="hostBtn">Online: Host</button><input id="code" maxlength="5" placeholder="CODE" autocomplete="off"><button class="alt" id="joinBtn">Join</button></div>
-  <p id="netmsg"></p>
-  <button class="alt" data-open="settings">Settings</button>
-  <p class="help">WASD · Mouse · LMB shoot · RMB aim · R reload · Space jump · Shift sprint · V knife · G grenade · F use/repair/revive · 1-3 weapon · Esc pause · Gamepad supported</p>
+  <div class="left">
+    <h1>Zombie <b>Waves</b></h1>
+    <div class="panel">
+      <div class="head"><h3>Survivor</h3><input id="pname" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off"></div>
+      <div id="chars" class="cards"></div>
+      <div id="cstats"></div>
+      <h3>Map</h3>
+      <div id="maps" class="cards"></div>
+      <div class="head"><label class="sw"><input type="checkbox" id="botToggle"> Bot teammate</label><select id="botChar" aria-label="Bot character"></select></div>
+      <button id="start" disabled>Loading…</button>
+      <div class="join"><button class="alt" id="hostBtn">Host online</button><span><input id="code" maxlength="5" placeholder="CODE" aria-label="Room code" autocomplete="off"><button class="alt" id="joinBtn">Join</button></span></div>
+      <p id="netmsg"></p>
+    </div>
+  </div>
+  <button class="alt corner" data-open="settings">Settings</button>
+  <p class="help"><kbd>WASD</kbd> move <kbd>LMB</kbd> shoot <kbd>RMB</kbd> aim <kbd>R</kbd> reload <kbd>1</kbd><kbd>2</kbd> weapon <kbd>F</kbd> use <kbd>G</kbd> grenade <kbd>V</kbd> knife</p>
 </section>
 
 <section id="lobby" class="screen hidden">
-  <h2>Room <b id="roomcode"></b></h2>
-  <button class="alt" id="share">Share link copy</button>
-  <ul id="plist"></ul>
-  <div id="lchars" class="cards"></div>
-  <p id="lmap"></p>
-  <button id="ready">Ready</button>
-  <button id="go">Start match</button>
-  <button class="alt" id="leave">Leave</button>
-</section>
-
-<section id="pause" class="screen hidden">
-  <h2>Menu</h2>
-  <p id="pnote"></p>
-  <button id="resume">Resume</button>
-  <button class="alt" data-open="settings">Settings</button>
-  <button class="alt" id="quit">Main menu</button>
-</section>
-
-<section id="settings" class="screen hidden">
-  <h2>Settings</h2>
-  <div class="grid">
-    <label>Mouse/touch sensitivity <input type="range" data-s="sens" min="0.2" max="3" step="0.1"></label>
-    <label>FOV <input type="range" data-s="fov" min="60" max="100" step="1"></label>
-    <label>Volume <input type="range" data-s="vol" min="0" max="1" step="0.05"></label>
-    <label>Invert Y <input type="checkbox" data-s="invert"></label>
-    <label>FPS counter <input type="checkbox" data-s="showFps"></label>
-    <label>Graphics <select data-s="quality"><option value="high">High</option><option value="medium">Medium (no bloom)</option><option value="low">Low (no shadows)</option></select></label>
-    <label>Stick sensitivity <input type="range" data-s="padSens" min="0.3" max="2.5" step="0.1"></label>
-    <label>Stick deadzone <input type="range" data-s="deadzone" min="0.05" max="0.4" step="0.01"></label>
-    <label>Aim assist (pad/touch) <input type="range" data-s="aimAssist" min="0" max="1" step="0.1"></label>
+  <div class="panel">
+    <div class="head"><div><small>Room code</small><b id="roomcode"></b></div><button class="alt" id="share">Copy invite link</button></div>
+    <ul id="plist"></ul>
+    <div id="lchars" class="cards"></div>
+    <p id="lmap"></p>
+    <button id="ready">Ready</button>
+    <button id="go">Start match</button>
+    <button class="alt" id="leave">Leave</button>
   </div>
-  <p id="qnote"></p>
-  <h3>Keyboard</h3><div id="keys"></div>
-  <h3>Gamepad</h3><div id="padkeys"></div>
-  <button id="editLayout">Touch layout edit</button>
-  <button class="alt" id="closeSettings">Back</button>
 </section>
 
-<section id="over" class="screen hidden">
-  <h2>Game Over</h2>
-  <div id="result"></div>
-  <button id="restart">Restart</button>
-  <button class="alt" id="overMenu">Main menu</button>
+<section id="pause" class="screen dim hidden">
+  <div class="panel small">
+    <h2>Paused</h2>
+    <p id="pnote"></p>
+    <button id="resume">Resume</button>
+    <button class="alt" data-open="settings">Settings</button>
+    <button class="alt" id="quit">Main menu</button>
+  </div>
 </section>
 
-<div id="rotate">Phone ko landscape mein ghumao ⟳</div>
+<section id="over" class="screen dim hidden">
+  <div class="panel small">
+    <h2>Game over</h2>
+    <div id="result"></div>
+    <button id="restart">Play again</button>
+    <button class="alt" id="overMenu">Main menu</button>
+  </div>
+</section>
+
+<section id="settings" class="screen dim hidden">
+  <div class="panel">
+    <div class="head"><h2>Settings</h2><button class="alt" id="closeSettings">Done</button></div>
+    <div class="grid">
+      <label>Look sensitivity <input type="range" data-s="sens" min="0.2" max="3" step="0.1"></label>
+      <label>Field of view <input type="range" data-s="fov" min="60" max="100" step="1"></label>
+      <label>Volume <input type="range" data-s="vol" min="0" max="1" step="0.05"></label>
+      <label>Music <input type="range" data-s="music" min="0" max="1" step="0.05"></label>
+      <label>Voice shouts <input type="range" data-s="voice" min="0" max="1" step="0.05"></label>
+      <label>Screen shake <input type="range" data-s="shake" min="0" max="1" step="0.1"></label>
+      <label>Stick sensitivity <input type="range" data-s="padSens" min="0.3" max="2.5" step="0.1"></label>
+      <label>Stick deadzone <input type="range" data-s="deadzone" min="0.05" max="0.4" step="0.01"></label>
+      <label>Aim assist (pad, touch) <input type="range" data-s="aimAssist" min="0" max="1" step="0.1"></label>
+      <label>Graphics <select data-s="quality"><option value="high">High</option><option value="medium">Medium, no bloom</option><option value="low">Low, no shadows</option></select></label>
+      <label class="sw">Invert Y <input type="checkbox" data-s="invert"></label>
+      <label class="sw">FPS counter <input type="checkbox" data-s="showFps"></label>
+    </div>
+    <p id="qnote"></p>
+    <h3>Keyboard</h3><div id="keys" class="binds"></div>
+    <h3>Gamepad</h3><div id="padkeys" class="binds"></div>
+    <button class="alt" id="editLayout">Edit touch layout</button>
+  </div>
+</section>
+
+<div id="rotate">Rotate your phone to landscape ⟳</div>
 <div id="err" class="hidden"></div>
 <script type="module" src="js/main.js"></script>
 </body>

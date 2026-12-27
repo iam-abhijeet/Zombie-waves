@@ -19,7 +19,7 @@ The Wi-Fi must let devices talk to each other (guest networks and some hotspots 
 3. Open `https://<user>.github.io/<repo>/`.
 
 ## Online co-op (2–4)
-Host clicks **Online: Host**, shares the 5-letter code (or **Share link copy**). Friends enter the code, pick a
+Host clicks **Host online**, shares the 5-letter code (or **Copy invite link**). Friends enter the code, pick a
 character, press Ready; host starts. Disconnected players rejoin with the same code from the same tab.
 
 WebRTC peer-to-peer; a signaling service only introduces players. Set it in `js/config.js`:
@@ -39,29 +39,53 @@ points and purchases are decided by the host. If the host leaves, the match ends
 ## Controls
 - **PC:** WASD, mouse, LMB shoot, RMB aim, R reload, Space jump, Shift sprint, V knife, G grenade,
   F use/buy (hold: repair/revive), 1–3 or wheel weapon, Esc menu.
-- **Touch:** joystick, right-side drag to look, buttons. Settings → Touch layout edit (position, size, opacity).
+- **Touch:** joystick, right-side drag to look, buttons. Settings → Edit touch layout (position, size, opacity).
 - **Gamepad (standard mapping):** sticks move/look, R2 shoot, L2 aim, ✕/A jump, □/X reload, R1 knife,
   L1 bomb, △/Y use, ○/B swap, L3 sprint, Start menu.
 - Keyboard and gamepad buttons are remappable in Settings.
 
 ## Content
-- **Characters:** Aarav, Meera (fast revive), Kabir (fast, SMG bonus), Baba Ramdas (high HP, shotgun bonus).
-- **Maps:** Orange City Bus Adda, Loha Jail Island, Dhundh Farm & Mandir Ruins.
-- **Guns:** P-9, Chakri SMG, Sher AR, Dhamaka Shotgun (wall or crate); Nazar Sniper, Toofan LMG,
-  Bijli Plasma (crate). Loha Bhatti Forge upgrades a gun for 5000.
-- **Perks:** Loha Jaan, Bijli Haath, Do Guna Aag, Toofan Kadam, Teesri Banduk, Jaldi Uth, Thanda Kavach.
-- **Zombies:** walker, runner, brute, exploder. **Power-ups:** Max Ammo, Insta-Kill, Double Points, Nuke, Carpenter.
+- **Characters:** Alex, Maya (fast revive), Kyle (fast, SMG), Old Ben (high HP, shotgun).
+- **Maps:** Orange City Bus Depot, Iron Jail Island, Misty Farm & Temple Ruins. Each is the old area plus a district on
+  its east and west side, about 112–124 m wide in all, with 8 buildings you can enter: 1 or 2 storeys, some with an open
+  roof. Zombies climb the stairs too, and also dig themselves out of the ground near you.
+- **Guns in buildings:** 12 tables per map, free to take with F. Your old gun stays on the table; a gun you already own
+  gives ammo. Empty tables refill every second round.
+- **Music:** generated in the browser, calmer between rounds, heavier when zombies close in. Settings → Music.
+- **Shouts:** players and the bot shout short Hinglish lines on their own ("Bhot hai yaar!", "Bachao!") with captions.
+  Spoken by the browser's Hindi or Indian English voice; without one you get a wordless yell plus the caption.
+  Settings → Voice shouts. In Chrome the "Google हिन्दी" voice needs internet. Lines are in `js/voice.js`.
+- **Weapons:** everyone carries two from the start: P-9 Sidearm plus a primary (Viper SMG; Old Ben gets the Thunder
+  Shotgun). A new gun replaces the one in hand; the Third Gun perk adds a third slot. Others: Ranger AR (wall or crate),
+  Hawk Sniper, Storm LMG, Volt Plasma (crate). The Iron Forge upgrades a gun for 5000.
+- **Perks:** Iron Health, Quick Hands, Rapid Fire, Storm Stride, Third Gun, Fast Medic, Blast Shield.
+- **Power-ups:** Max Ammo, Insta-Kill, Double Points, Nuke, Carpenter.
+
+| Zombie | From round | What it does |
+|---|---|---|
+| Normal Zombie | 1 | basic walker |
+| Sprinter | 2 | fast, weak |
+| Fire Zombie | 2 | explodes when killed or next to you, leaves burning ground; the blast also hurts zombies |
+| Crawler | 3 | low and fast, aim down |
+| Chemical Zombie | 3 | winds up and spits acid (sidestep it), leaves a gas cloud when killed |
+| Riot Zombie | 4 | body shots do 40%, aim for the head |
+| Tank Zombie | 5 | slow, big, high HP |
+
+## UI
+Liquid glass panels: Chromium browsers bend the scene at the panel rim, others show plain blur. In-match blur is on
+only at High graphics. Reduced-motion and reduced-transparency system settings are respected.
 
 ## Rules
 Bleed-out 30 s; dead players return next round. Perks are lost when downed. The solo bot revives you at most once
 per round. Grenades refill to 2 each round.
 
 ## Known gaps
-- Characters are procedural models with vertex colours: no textures or cloth folds.
+- Characters are procedural models with vertex colours, not scanned or hand-textured art.
 - FPS was measured on one laptop only (see evidence/QA.md). No real phone tested.
 - Multiplayer tested only with two tabs on one PC, not across real networks.
 - Sound was checked by signal level, not by ear. Real mouse-look and a physical gamepad were not tried.
 - Jail watchtowers are scenery; they cannot be climbed.
+- The shout voice is the device's text-to-speech, so it differs per device and sounds synthetic.
 - No minimap; the mystery crate does not relocate.
 
 `?debug` exposes `window.ZW` for testing.

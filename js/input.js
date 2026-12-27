@@ -1,7 +1,7 @@
 // keyboard, mouse, touch and gamepad all write into one `input`
 import { settings, save, initAudio } from './core.js';
 
-export const input = {held:{}, pressed:{}, moveX:0, moveY:0, yaw:0, pitch:0, source:'mouse'};
+export const input = {held:{}, pressed:{}, moveX:0, moveY:0, yaw:0, pitch:0, zoom:1, source:'mouse'};
 export const isTouch = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 let playing = () => false, onPause = () => {}, rebind = null, redraw = () => {};
 const clampPitch = () => input.pitch = Math.max(-1.4, Math.min(1.4, input.pitch));
@@ -35,7 +35,7 @@ export function initInput(canvas, isPlaying, pause) {
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('mousemove', e => {
     if (document.pointerLockElement!==canvas || !playing()) return;
-    const k = .0022*settings.sens*(input.held.ads?.6:1); look(e.movementX*k, e.movementY*k);
+    const k = .0022*settings.sens*(input.zoom||1); look(e.movementX*k, e.movementY*k);
   });
   addEventListener('wheel', () => { if (playing()) input.pressed.swap = true; }, {passive:true});
   let wasLocked = false;

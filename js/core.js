@@ -1,12 +1,13 @@
 // settings, key bindings, procedural audio
-export const DEFAULT_KEYS = {forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',reload:'KeyR',melee:'KeyV',grenade:'KeyG',interact:'KeyF',weapon1:'Digit1',weapon2:'Digit2'};
-const DEF = {sens:1,deadzone:.15,padSens:1,aimAssist:.5,pad:{},name:'',char:'aarav',map:'adda',botChar:'meera',fov:75,vol:0.7,invert:false,showFps:true,quality:'high',bot:true,keys:{},layout:{},tsize:1,topac:0.6};
+export const DEFAULT_KEYS = {forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',reload:'KeyR',melee:'KeyV',grenade:'KeyG',interact:'KeyF',weapon1:'Digit1',weapon2:'Digit2',weapon3:'Digit3'};
+const DEF = {sens:1,deadzone:.15,padSens:1,aimAssist:.5,pad:{},name:'',char:'aarav',map:'adda',botChar:'meera',fov:75,vol:0.7,music:.5,voice:.9,shake:.7,invert:false,showFps:true,quality:'high',bot:true,keys:{},layout:{},tsize:1,topac:0.6};
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('zw_settings')) || {}; } catch {}
 export const DEFAULT_PAD = {fire:7, ads:6, jump:0, reload:2, melee:5, grenade:4, interact:3, swap:1, sprint:10};
 export const settings = {...DEF, ...saved, keys:{...DEFAULT_KEYS, ...saved.keys}, pad:{...DEFAULT_PAD, ...saved.pad}};
 export const save = () => { try { localStorage.setItem('zw_settings', JSON.stringify(settings)); } catch {} };
 
+export const shared = {env:null};   // reflection map made by main.js
 export const rand = (a,b) => a + Math.random()*(b-a);
 export const clamp = (v,a,b) => v<a?a:v>b?b:v;
 export const pick = a => a[Math.random()*a.length|0];
@@ -29,6 +30,8 @@ export function initAudio() {
   l.frequency.value=0.09; lg.gain.value=140; l.connect(lg).connect(f.frequency);
   s.connect(f).connect(g).connect(master); s.start(); l.start();
 }
+let duck=false; export const audioDuck = v => { duck=v; };   // music dips while someone speaks
+export const audioGraph = () => ac ? {ac, master, duck} : null;
 export const setVolume = v => { if (master) master.gain.value = v; };
 
 function noise(dur, freq, vol, type='lowpass', delay=0) {
@@ -44,7 +47,15 @@ function tone(f0, f1, dur, vol, type='sine', delay=0, cut=0) {
   if (cut) { const f = ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=cut; o.connect(f).connect(g); } else o.connect(g);
   g.connect(master); o.start(t); o.stop(t+dur);
 }
+// wordless yell: a buzzy voice source through two moving formants
+function yell(base, v) {
+  [0,.17,.36].forEach((d,i)=>{ const t=ac.currentTime+.05+d, len=i===2?.34:.15, o=ac.createOscillator(), g=ac.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(base*rand(1,1.25),t); o.frequency.linearRampToValueAtTime(base*rand(.8,1.1),t+len);
+    g.gain.setValueAtTime(.001,t); g.gain.linearRampToValueAtTime(.5*v,t+.03); g.gain.exponentialRampToValueAtTime(.001,t+len); g.connect(master);
+    for (const [f,q] of [[rand(550,850),6],[rand(1100,1700),9]]) { const b=ac.createBiquadFilter(); b.type='bandpass'; b.frequency.value=f; b.Q.value=q; o.connect(b).connect(g); } o.start(t); o.stop(t+len); });
+}
 const SOUNDS = {
+  radio:v=>{noise(.05,2400,.16*v,'bandpass'); tone(1350,1300,.04,.07*v,'square');},
+  shout:v=>yell(175,v), shoutL:v=>yell(115,v), shoutF:v=>yell(290,v),
   pistol:v=>{noise(.14,2600,.5*v); tone(180,50,.12,.4*v,'triangle');},
   ar:v=>{noise(.12,1900,.5*v); tone(140,45,.1,.45*v,'square',0,900);},
   smg:v=>{noise(.08,3200,.35*v); tone(220,70,.06,.25*v,'triangle');},
@@ -64,6 +75,13 @@ const SOUNDS = {
   crate:v=>{for(let i=0;i<20;i++) tone(400+(i%5)*130,400+(i%5)*130,.1,.15*v,'sine',i*.13);},
   round:v=>{tone(98,92,1.8,.35*v,'sawtooth',0,500); tone(147,138,1.8,.25*v,'sawtooth',.1,600); tone(392,370,1.2,.12*v,'triangle',.5);},
   powerup:v=>[440,554,659,880].forEach((f,i)=>tone(f,f*1.01,.2,.2*v,'square',i*.07,2000)),
+  kill:v=>{tone(1250,880,.07,.22*v,'triangle'); noise(.05,900,.3*v);},
+  low:v=>tone(1900,1500,.03,.12*v,'square'),
+  spit:v=>{noise(.22,1400,.4*v,'bandpass'); tone(260,120,.2,.25*v,'sawtooth',0,700);},
+  splat:v=>{noise(.25,700,.5*v); tone(150,60,.18,.25*v,'sine');},
+  fuse:v=>{noise(.5,4200,.35*v,'highpass'); tone(300,900,.5,.18*v,'sawtooth',0,1600);},
+  gas:v=>noise(1.1,2600,.3*v,'highpass'),
+  clank:v=>{noise(.05,5200,.3*v,'highpass'); tone(1700,1100,.08,.18*v,'triangle');},
   boom:v=>{noise(.9,500,1*v); tone(90,25,.7,.7*v,'sine');},
 };
 export function sfx(name, vol=1) { if (ac && vol>0.02) SOUNDS[name]?.(vol); }

@@ -1,21 +1,21 @@
 // host/join over WebRTC (PeerJS). The signaling service only introduces the peers.
 import { SIGNALING } from './config.js';
 
-const PREFIX = 'zombiewaves-v1-';
+const PREFIX = 'zombiewaves-v2-';
 export const enabled = SIGNALING !== null;
 let Peer;
 async function lib() {
-  if (!enabled) throw new Error('Multiplayer band hai (js/config.js)');
+  if (!enabled) throw new Error('Multiplayer is off (js/config.js)');
   Peer ||= window.Peer || await new Promise((ok,no) => {
     const s = document.createElement('script'); s.src = new URL('../lib/peerjs.min.js', import.meta.url).href;
-    s.onload = () => ok(window.Peer); s.onerror = () => { s.remove(); no(new Error('Multiplayer library load nahi hui')); };
+    s.onload = () => ok(window.Peer); s.onerror = () => { s.remove(); no(new Error('Multiplayer library did not load')); };
     document.head.append(s);
   });
   return Peer;
 }
-const why = e => e?.type==='peer-unavailable' ? 'Room nahi mila — code check karo'
-  : ['network','server-error','socket-error','socket-closed'].includes(e?.type) ? 'Signaling server se connect nahi hua'
-  : e?.type==='browser-incompatible' ? 'Is browser mein WebRTC nahi chalta' : (e?.message || 'Connection fail');
+const why = e => e?.type==='peer-unavailable' ? 'Room not found. Check the code.'
+  : ['network','server-error','socket-error','socket-closed'].includes(e?.type) ? 'Could not reach the signaling server'
+  : e?.type==='browser-incompatible' ? 'This browser does not support WebRTC' : (e?.message || 'Connection failed');
 const code = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
 
 /* handlers: message(conn,data), close(conn), error(text) */
@@ -38,7 +38,7 @@ export async function join(room, on) {
   const peer = new P({...SIGNALING});
   const conn = await new Promise((ok,no) => {
     const fail = e => { peer.destroy(); no(new Error(why(e))); };
-    const timer = setTimeout(()=>fail({message:'Connect timeout — network WebRTC block kar sakta hai'}), 15000);
+    const timer = setTimeout(()=>fail({message:'Connection timed out. The network may block WebRTC.'}), 15000);
     peer.on('error', e=>{ clearTimeout(timer); fail(e); });
     peer.on('open', ()=>{ const c = peer.connect(PREFIX+room, {reliable:true, serialization:'json'}); c.on('open', ()=>{ clearTimeout(timer); ok(c); }); });
   });

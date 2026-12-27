@@ -56,7 +56,7 @@ server.on('upgrade', (req, sock) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal);
-  console.log('Zombie Waves LAN server. Isi Wi-Fi ke devices par kholo:');
+  console.log('Zombie Waves LAN server. Open on any device on this Wi-Fi:');
   for (const i of ips) console.log(`  http://${i.address}:${PORT}`);
-  console.log(`  (is PC par: http://localhost:${PORT})   Band karne ke liye Ctrl+C`);
+  console.log(`  (on this PC: http://localhost:${PORT})   Ctrl+C to stop`);
 });
