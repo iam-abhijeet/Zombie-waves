@@ -6,7 +6,11 @@ export const enabled = SIGNALING !== null;
 let Peer;
 async function lib() {
   if (!enabled) throw new Error('Multiplayer band hai (js/config.js)');
-  Peer ||= (await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm')).Peer;
+  Peer ||= window.Peer || await new Promise((ok,no) => {
+    const s = document.createElement('script'); s.src = new URL('../lib/peerjs.min.js', import.meta.url).href;
+    s.onload = () => ok(window.Peer); s.onerror = () => { s.remove(); no(new Error('Multiplayer library load nahi hui')); };
+    document.head.append(s);
+  });
   return Peer;
 }
 const why = e => e?.type==='peer-unavailable' ? 'Room nahi mila — code check karo'

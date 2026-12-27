@@ -47,7 +47,7 @@ addEventListener('resize', applyQuality);
 let mode = 'menu';            // menu | lobby | play | over
 let role = 'solo';            // solo | host | client
 let session = null, lobby = null, myId = 'me', menuOpen = false, S = null, sendT = 0, snapT = 0, lastTp = 0, netEvents = [];
-const token = sessionStorage.zw_token || (sessionStorage.zw_token = crypto.randomUUID().slice(0,8));
+const token = sessionStorage.zw_token || (sessionStorage.zw_token = Array.from(crypto.getRandomValues(new Uint8Array(4)), v=>v.toString(16).padStart(2,'0')).join(''));
 const me = () => S?.players.find(p=>p.id===myId);
 const playing = includeMenu => mode==='play' && (includeMenu || !menuOpen);
 const myName = () => (settings.name || CHARS[settings.char].name).slice(0,12);

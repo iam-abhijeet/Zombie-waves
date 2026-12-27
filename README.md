@@ -1,10 +1,17 @@
 # Zombie Waves
 
-Original browser 3D co-op zombie wave shooter. Static files, Three.js from CDN, no build step.
+Original browser 3D co-op zombie wave shooter. Static files, Three.js and PeerJS bundled in `lib/`, no build step.
 
 ## Run locally
     python -m http.server 8765
 Open http://localhost:8765 (ES modules do not load over `file://`).
+
+## Offline LAN play (no internet)
+    node lan-server.js            # port 8766, or: node lan-server.js 9000
+Needs only Node (no npm install). It prints the address; every device on the same Wi-Fi opens it, then Host / Join as usual.
+This server does the signaling itself and hands the game its own config, so `js/config.js` stays unchanged.
+Allow it on Private networks if Windows Firewall asks. While it runs, other devices on that network can fetch the game files.
+The Wi-Fi must let devices talk to each other (guest networks and some hotspots block this).
 
 ## Deploy to GitHub Pages
 1. Push this folder to a GitHub repo (`.gitignore` skips local backups).
