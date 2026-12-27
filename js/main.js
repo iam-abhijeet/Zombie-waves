@@ -174,7 +174,7 @@ function onClientMessage(c, d) {
     Object.assign(p.input.pressed, i.pressed||{});
     p.yaw=p.input.yaw; p.pitch=p.input.pitch;
     // the client moves its own player; ignore stale positions from before a respawn
-    if (d.tp===p.tp && !p.down) { p.x=num(i.x); p.z=num(i.z); p.y=clamp(num(i.y),0,12); p.moving=!!i.moving; p.sprinting=!!i.sprinting; }
+    if (d.tp===p.tp && !p.down) { p.x=num(i.x); p.z=num(i.z); p.y=clamp(num(i.y),0,14); p.moving=!!i.moving; p.sprinting=!!i.sprinting; }
   }
 }
 function onClientGone(c) {
@@ -210,7 +210,7 @@ function onHostMessage(d) {
   if (d.t==='start') { changeMap(d.map); view.warmup(); S=null; enter(); }
   if (d.t==='snap') {
     const s = d.s, prev = me(), mine = s.players.find(p=>p.id===myId);
-    if (mine && prev && mine.tp===lastTp) Object.assign(mine, {x:prev.x, z:prev.z, y:prev.y, vy:prev.vy, moving:prev.moving, sprinting:prev.sprinting, stamina:prev.stamina, sprintBlock:prev.sprintBlock, gy:prev.gy, grounded:prev.grounded});
+    if (mine && prev && mine.tp===lastTp) Object.assign(mine, {x:prev.x, z:prev.z, y:prev.y, vy:prev.vy, moving:prev.moving, sprinting:prev.sprinting, stamina:prev.stamina, sprintBlock:prev.sprintBlock, gy:prev.gy, grounded:prev.grounded, vault:prev.vault});
     if (mine) { if (mine.down && prev) Object.assign(mine,{x:prev.x,z:prev.z,y:prev.gy||0}); lastTp=mine.tp; mine.vy ||= 0; }
     S = s; netEvents.push(...d.e);
     if (mode==='over' && !s.over) enter();
@@ -302,7 +302,7 @@ function drawHud() {
   flag('#gunbox','low', g.mag<=gunStats(g).mag*.25);
   set('#nades', '<i></i>'.repeat(p.nades)+(p.nades?'':'No')+' <span>grenade'+(p.nades===1?'':'s')+'</span>');
   set('#perks', Object.keys(p.perks).map(k=>`<span style="background:${PERKS[k].color}" title="${PERKS[k].name}">${PERKS[k].icon}</span>`).join(''));
-  set('#prompt', p.prompt ? `<span>${p.prompt.replace('[F]', `<kbd>${isTouch?'USE':input.source==='pad'?'△/Y':'F'}</kbd>`)}</span>` : '');
+  set('#prompt', p.prompt ? `<span>${p.prompt.replace('[F]', `<kbd>${isTouch?'USE':input.source==='pad'?'△/Y':'F'}</kbd>`).replace('[JUMP]', `<kbd>${isTouch?'JUMP':input.source==='pad'?'✕/A':'Space'}</kbd>`)}</span>` : '');
   set('#down', p.out ? 'You are out. Back next round.' : p.down ? `DOWN — bleed out ${Math.ceil(p.bleed)}s${p.rev>0?` · revive ${Math.min(100,p.rev*100|0)}%`:''}` : '');
   set('#team', S.players.filter(o=>o.id!==myId).map(o=>`<div class="${o.down||o.out||o.gone?'dn':''}">${esc(o.name)} · ${o.gone?'offline':o.out?'out':o.down?'DOWN '+Math.ceil(o.bleed)+'s':o.points}</div>`).join(''));
   set('#timers', (S.timers.insta>0?`<div>INSTA-KILL ${Math.ceil(S.timers.insta)}</div>`:'')+(S.timers.double>0?`<div>DOUBLE POINTS ${Math.ceil(S.timers.double)}</div>`:''));

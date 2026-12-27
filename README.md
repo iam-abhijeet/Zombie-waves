@@ -46,9 +46,13 @@ points and purchases are decided by the host. If the host leaves, the match ends
 
 ## Content
 - **Characters:** Alex, Maya (fast revive), Kyle (fast, SMG), Old Ben (high HP, shotgun).
-- **Maps:** Orange City Bus Depot, Iron Jail Island, Misty Farm & Temple Ruins. Each is the old area plus a district on
+- **Maps:** Orange City Bus Depot, Iron Jail Island, Misty Farm & Temple Ruins, Sunset Hotel. The first three are the old area plus a district on
   its east and west side, about 112–124 m wide in all, with 8 buildings you can enter: 1 or 2 storeys, some with an open
   roof. Zombies climb the stairs too, and also dig themselves out of the ground near you.
+- **Sunset Hotel:** one building in a walled yard: three storeys and a roof, 6 rooms per floor, balconies, two fire
+  escapes from the yard. No paid doors.
+- **Windows:** face a building window, balcony railing or roof edge and press jump to go through or down, both ways,
+  also room to room in the hotel. No fall damage. Zombies use doors and stairs only. Boarded zombie windows stay shut.
 - **Guns in buildings:** 12 tables per map, free to take with F. Your old gun stays on the table; a gun you already own
   gives ammo. Empty tables refill every second round.
 - **Music:** generated in the browser, calmer between rounds, heavier when zombies close in. Settings → Music.

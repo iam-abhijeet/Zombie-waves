@@ -51,6 +51,7 @@ function materials() {
   };
 }
 
+let climb = false;   // windows built while true can be jumped through (never the boarded zombie windows)
 let group, batches, chunk = 0;   // chunk: map area being built, so far areas can be culled
 const addGeo = (geo, mat) => { const k=chunk+mat.uuid; if(!batches.has(k)) batches.set(k,{mat,list:[]}); batches.get(k).list.push(geo.index?geo.toNonIndexed():geo); };
 const boxGeo = (w,h,d,x,y,z,ry=0,c) => bevelBox(w,h,d,c).rotateY(ry).translate(x,y,z);
@@ -74,7 +75,7 @@ function wall(axis, at, from, to, gaps, mat, h=3, oy=0, cope=true) {
     const a=c-w/2, b=c+w/2; seg(s,a,h,h/2); base(s,a); col(s,a,h); s=b;
     if (h>2.4) { seg(a,b,h-2.3,2.3+(h-2.3)/2); put(a-.16,b+.16,.17,2.3,.5,M.wood,.03); }
     for (const e of [a,b]) put(e-.07,e+.07,2.3,1.15,.48,M.wood,.03);
-    if (kind==='window') { seg(a,b,.85,.425); if (!fence) base(a,b); put(a-.14,b+.14,.1,.88,.56,fence?M.wood:M.concrete,.03); col(a,b,.85); }
+    if (kind==='window') { if (climb) map.vaults.push({axis,at,a,b,y:oy}); seg(a,b,.85,.425); if (!fence) base(a,b); put(a-.14,b+.14,.1,.88,.56,fence?M.wood:M.concrete,.03); col(a,b,.85); }
   }
   seg(s,to,h,h/2); base(s,to); col(s,to,h);
   if (!fence && cope) for (let a=from;a<to-.01;) { const b=Math.min(to,a+rand(1.3,2.1)); put(a+.008,b-.008,.16,h+.06+rand(-.015,.015),.54,trim,.045); a=b; }
@@ -240,14 +241,15 @@ function stairs(x0, za, y, side, inner) {   // side: 1 = the open long side face
   for (const h of [.5,1]) { box(.06,.06,RUN,xo,t+h,za+RUN/2,M.wood); box(SW,.06,.06,xc,t+h,za-.05,M.wood); }
   collide(xo-.05,xo+.05,za,zb,t+1.05,t); collide(x0,x1,za-.1,za,t+1.05,t);
 }
+const edge = (x0,x1,z0,z1,y) => { for (const z of [z0,z1]) map.vaults.push({axis:'x',at:z,a:x0,b:x1,y}); for (const x of [x0,x1]) map.vaults.push({axis:'z',at:x,a:z0,b:z1,y}); };   // low roof wall: can be jumped
 /* kind: shop | home | office | hall. face: z side with the main door (-1 or 1). roof: the terrace can be reached. */
 function building(x0, x1, z0, z1, {name, levels=2, roof=false, mat, inner=M.white, kind='shop', face=1, glow=0xffc58a}) {
   const xc=(x0+x1)/2, zc=(z0+z1)/2, flights=levels-1+(roof?1:0), wide=x1-x0;
-  floorPatch(wide,z1-z0,xc,zc,M.floor);
+  floorPatch(wide,z1-z0,xc,zc,M.floor); climb=true;
   for (let k=0;k<levels;k++) {
     const y=k*FLOOR, win=wide>11?[[xc-3.6,1.5,'window'],[xc+3.6,1.5,'window']]:[[xc+3.1,1.4,'window']];
     for (const z of [z0,z1]) wall('x',z,x0-.2,x1+.2, k ? [...win,[xc,1.5,'window']] : [...win,[xc,2.1,'door']], mat, FLOOR-.2, y, false);
-    wall('z',x0,z0,z1, k?[[zc,1.5,'window']]:[], mat, FLOOR-.2, y, false);
+    wall('z',x0,z0,z1, k?[[z1-2,1.5,'window']]:[], mat, FLOOR-.2, y, false);
     wall('z',x1,z0,z1, k%2?[]:[[zc+2.6,1.5,'window']], mat, FLOOR-.2, y, false);
     light(xc+.6,y+2.7,zc,glow,13,13);
   }
@@ -258,7 +260,8 @@ function building(x0, x1, z0, z1, {name, levels=2, roof=false, mat, inner=M.whit
       if (k<levels) floorPatch(b-a-.5,d-c-.05,(a+b)/2,(c+d)/2,M.floor,y); map.surfaces.push({x0:a,x1:b,z0:c,z1:d,y0:y,y1:y}); }
     if (open) stairs(hx0,za,y-FLOOR,west?1:-1,inner);
   }
-  const top=levels*FLOOR;
+  climb=false; const top=levels*FLOOR;
+  if (roof) edge(x0,x1,z0,z1,top);
   if (roof) { for (const z of [z0,z1]) wall('x',z,x0-.2,x1+.2,[],mat,1,top); for (const x of [x0,x1]) wall('z',x,z0,z1,[],mat,1,top); cyl(.8,1.5,x0+1.4,top+.95,z1-1.4,M.tyre,0,0,26); for (const a of [-.5,.5]) box(.12,.3,1.4,x0+1.4+a,top+.15,z1-1.4,M.metal); collide(x0+.6,x0+2.2,z1-2.2,z1-.6,top+1.7,top); }
   else { for (const z of [z0,z1]) box(wide+.6,.35,.3,xc,top+.17,z,M.concrete); for (const x of [x0,x1]) box(.3,.35,z1-z0,x,top+.17,zc,M.concrete); for (const a of [0,1]) box(1,.7,.8,xc+a*1.6,top+.35,zc,M.metal); }
   const zf=face>0?z1:z0; place(sign(name,'','#f0c987',3.6,.55), xc,2.74,zf+face*.24, face>0?0:Math.PI);
@@ -268,7 +271,7 @@ function building(x0, x1, z0, z1, {name, levels=2, roof=false, mat, inner=M.whit
   if (kind==='hall') { for (const a of [-3.4,3.4]) shelf(xc+a,zc-.4,0,3); crateBox(x1-1.1,z0+1.1,1); crateBox(x1-1.2,z0+2.3,.8); barrel(x0+.9,z1-.9); lootTable(xc+2,z0+.8,0,['smg','ar','shotgun']); lootTable(x0+1.4,z0+.9,0,['ar','shotgun','sniper']); }
   else {
     counter(xc+3,zb+in1*3.4,0); shelf(x1-.5,zc-1.2,0,2.4); if (kind==='home') sofa(xc+.4,zc-.2,0);
-    for (let k=1;k<levels;k++) { const y=k*FLOOR; lootTable(xc+.2,z1-.75,y,k>1?['sniper','lmg']:['ar','shotgun','smg','ar','sniper']);
+    for (let k=1;k<levels;k++) { const y=k*FLOOR; lootTable(xc-1.8,z1-.75,y,k>1?['sniper','lmg']:['ar','shotgun','smg','ar','sniper']);
       if (kind==='home') { bed(xc+1.2,z0+1.6,y); shelf(xc-1.6,zc+.6,y,1.6); } else { counter(xc+.6,zc-.6,y,2); shelf(xc-1.8,zc-1.6,y,1.8); } }
   }
   if (roof) { lootTable(xc,zc+1.4,top,['sniper','lmg','sniper','plasma']); crateBox(xc+1.6,z0+1,.9); light(xc,top+2.6,zc,0xbcd0ff,9,12); pole(xc,zc,top,top+2.6,.05); }
@@ -449,10 +452,86 @@ function farm() {
   light(0,2.8,13,0xffb060,16); light(-14,3,2,0xc8e0c0,14,18); light(14,3,2,0xc8e0c0,14,18); light(0,3.4,-13,0xff9a4a,20,18);
 }
 
+// one big hotel in a walled yard: three storeys and a roof, inner stairs, two fire escapes, balconies, windows everywhere
+function slab(x0,x1,z0,z1,y,hole,top) {
+  for (const [a,b,c,d] of hole ? [[x0,hole[0],z0,z1],[hole[1],x1,z0,z1],[hole[0],hole[1],z0,hole[2]],[hole[0],hole[1],hole[3],z1]] : [[x0,x1,z0,z1]]) {
+    box(b-a,.2,d-c,(a+b)/2,y-.1,(c+d)/2,M.concrete); collide(a,b,c,d,y,y-.2).ray=true; map.surfaces.push({x0:a,x1:b,z0:c,z1:d,y0:y,y1:y}); if (top) floorPatch(b-a,d-c,(a+b)/2,(c+d)/2,top,y);
+  }
+}
+function rail(axis, at, a, b, y) {
+  const n=Math.max(1,Math.round((b-a)/1.6)), X=axis==='x'; for (let i=0;i<=n;i++) { const t=a+(b-a)*i/n; X?pole(t,at,y,y+1):pole(at,t,y,y+1); }
+  for (const h of [.35,.68,1]) X ? box(b-a,.05,.05,(a+b)/2,y+h,at,M.metal) : box(.05,.05,b-a,at,y+h,(a+b)/2,M.metal);
+  X ? collide(a,b,at-.05,at+.05,y+1.05,y) : collide(at-.05,at+.05,a,b,y+1.05,y); map.vaults.push({axis,at,a,b,y});
+}
+function hotel() {
+  atmosphere(0x2a2130, .02, 0xa892b4, 0x3a2a20, 0xffcfa8, 1.6, 26);
+  ground(M.ground); floorPatch(7,13,0,17.5,M.asphalt); floorPatch(50,4.5,0,20.8,M.asphalt,.004);
+  wall('x',24,-28.2,28.2,[[-13,1.9,'window'],[13,1.9,'window']],M.brick); wall('x',-22,-28.2,28.2,[[-13,1.9,'window'],[13,1.9,'window']],M.brick);
+  for (const x of [-28,28]) wall('z',x,-22,24,[[0,1.9,'window']],M.brick);
+  barrier(-13,24,0,1,0); barrier(13,24,0,1,0); barrier(-13,-22,0,-1,0); barrier(13,-22,0,-1,0); barrier(-28,0,-1,0,0); barrier(28,0,1,0,0);
+  const RX=[-6.67,0,6.67], H=FLOOR-.2;
+  floorPatch(28,18,0,0,M.floor);
+  chunk++;
+  for (let k=0;k<3;k++) {
+    const y=k*FLOOR; climb=true;
+    for (const z of [-9,9]) wall('x',z,-14.2,14.2,RX.map(x=>k||x?[x,1.5,'window']:[x,2.2,'door']),M.plaster,H,y,false);
+    wall('z',-14,-9,9,[[-6,1.5,'window']],M.plaster,H,y,false); wall('z',14,-9,9,[[6,1.5,'window']],M.plaster,H,y,false);
+    for (const x of [-3.33,3.33]) for (const [a,b] of [[-9,-1.4],[1.4,9]]) wall('z',x,a,b,[[(a+b)/2,1.5,'window']],M.white,H,y,false);   // room to room
+    climb=false;
+    for (const z of [-1.4,1.4]) wall('x',z,-10,10,RX.map(x=>[x,k||x?1.6:2.2,'door']),M.white,H,y,false);
+    for (const x of [-10,10]) wall('z',x,-9,9,[[0,2.2,'door']],M.white,H,y,false);
+    for (const x of RX) for (const z of [-5.2,5.2]) light(x,y+2.7,z,k===1?0xffd9a8:0xffc58a,12,11);
+    for (const x of [-11.2,-3.4,3.4,11.2]) light(x,y+2.7,0,0xffe2bd,9,10);
+    RX.forEach((x,i)=>{ if (k) for (const f of [-1,1]) { const t=sign('ROOM '+(k+1)+'0'+(i+1+(f>0?0:3)),'','#f0c987',.8,.26); place(t,x+1.25,y+1.75,f*1.17,f>0?Math.PI:0); } });
+  }
+  const A=[-13.8,-12.1,-2.4,2.4], B=[12.1,13.8,-2.4,2.4], T=3*FLOOR;
+  slab(-14.2,14.2,-9.2,9.2,FLOOR,A,M.floor); slab(-14.2,14.2,-9.2,9.2,2*FLOOR,B,M.floor); slab(-14.2,14.2,-9.2,9.2,T,A);
+  stairs(-13.8,-2.4,0,1,M.white); stairs(12.1,-2.4,FLOOR,-1,M.white); stairs(-13.8,-2.4,2*FLOOR,1,M.white);
+  for (const [x,y,t] of [[-10.23,0,'STAIRS UP'],[10.23,FLOOR,'STAIRS UP'],[-10.23,2*FLOOR,'ROOF']]) place(sign(t,'','#8fd0c0',1.3,.3),x+(x<0?.46:-.46),y+2.62,0,x<0?Math.PI/2:-Math.PI/2);
+  chunk++;
+  // fire escapes: yard to 1st floor on the west and north, 1st to 2nd floor on the east
+  stairs(-15.95,4.2,0,-1,M.rust); stairs(14.25,-9,FLOOR,1,M.rust); stairs(4,-15.8,0,1,M.rust); solid(.1,H,4.7,3.95,H/2,-13.35,M.rust);
+  slab(-16,14.2,9,11,FLOOR); slab(-14.2,16,-11,-9,FLOOR);
+  slab(-16,16,9,11,2*FLOOR); slab(-16,16,-11,-9,2*FLOOR); slab(-16,-14.2,-9,9,2*FLOOR); slab(14.2,16,-4.2,9,2*FLOOR);
+  rail('x',10.95,-16,14.15,FLOOR); rail('z',-15.95,9.05,10.95,FLOOR); rail('z',14.15,9.2,10.95,FLOOR);
+  rail('x',-10.95,-14.15,3.95,FLOOR); rail('x',-10.95,5.8,16,FLOOR); rail('z',-14.15,-10.95,-9.2,FLOOR); rail('z',15.95,-10.95,-9.05,FLOOR);
+  for (const z of [-10.95,10.95]) rail('x',z,-15.95,15.95,2*FLOOR); rail('z',-15.95,-10.95,10.95,2*FLOOR); rail('z',15.95,-10.95,-9.05,2*FLOOR); rail('z',15.95,-4.1,10.95,2*FLOOR);
+  for (const x of [-15.8,-7.5,7.5,15.8]) for (const z of [-10.8,10.8]) { cyl(.11,2*FLOOR-.2,x,FLOOR-.1,z,M.metal); collide(x-.11,x+.11,z-.11,z+.11,2*FLOOR-.2); }
+  for (const [x,z,ry] of [[-14.9,3.9,Math.PI],[4.85,-16.1,Math.PI]]) place(sign('FIRE ESCAPE','','#ff8a5a',1.5,.36),x,2.95,z,ry);
+  // ground floor: lobby, perks, power, forge, crate
+  counter(-1.9,6.9,0,2.2); sofa(2,7.9,0);
+  perk('jaan',-9.1,8.3,Math.PI); perk('haath',-4.3,8.3,Math.PI); perk('uth',4.3,8.3,Math.PI); perk('aag',9.1,8.3,Math.PI);
+  perk('kadam',-9.1,-8.3,0); forge(-4.7,-8.1,0); perk('bandook',4.3,-8.3,0); perk('kavach',9.1,-8.3,0);
+  power(-2,-8.76,0); crateAt(2.1,-8.3);
+  wallbuy('smg',11.9,9.22,0); wallbuy('ar',-3.33,-1.18,0); wallbuy('shotgun',3.33,1.18,Math.PI);
+  lootTable(-8.8,2.1,0,['shotgun','smg','ar']); lootTable(8.8,-2.1,0,['ar','smg','shotgun']);
+  // rooms upstairs: everything stands in a corner, clear of the door and the three windows
+  for (const k of [1,2]) RX.forEach((x,i)=>[-1,1].forEach((f,j)=>{ const y=k*FLOOR, gun=k===1?(i+j)%2===0:(i+j)%2===1||x===0;
+    if (gun) lootTable(x+2.2,f*8.25,y,k===1?['ar','shotgun','smg','sniper']:['ar','lmg','sniper','plasma']); else shelf(x+2.85,f*2.7,y,1.5);
+    bed(x-2.45,f*7.6,y); if ((i+j+k)%2) sofa(x-1.95,f*2.45,y); }));
+  // roof
+  for (const z of [-9,9]) wall('x',z,-14.2,14.2,[],M.plaster,1,T); for (const x of [-14,14]) wall('z',x,-9,9,[],M.plaster,1,T); edge(-14,14,-9,9,T);
+  lootTable(-4,4,T,['lmg','sniper','plasma']); lootTable(4,-5,T,['plasma','lmg']); lootTable(10.5,5,T,['sniper','lmg']);
+  ring(2.6,.06,4.5,T+.03,2,M.cream); for (const a of [-.8,.8]) floorPatch(.28,2.6,4.5+a,2,M.cream,T+.01); floorPatch(1.4,.28,4.5,2,M.cream,T+.01);
+  cyl(1,1.7,10.5,T+1.1,-5.5,M.tyre,0,0,28); for (const a of [-.6,.6]) box(.12,.3,1.8,10.5+a,T+.15,-5.5,M.metal); collide(9.5,11.5,-6.5,-4.5,T+2,T);
+  for (const [x,z] of [[-6,-5],[-3.6,-5]]) { box(1.5,1,1.1,x,T+.5,z,M.metal); collide(x-.75,x+.75,z-.55,z+.55,T+1,T); }
+  for (const [x,z] of [[-7,1.5],[8.5,-1.5]]) { pole(x,z,T,T+2.7,.05); light(x,T+2.7,z,0xbcd0ff,12,15); }
+  { const t=sign('SUNSET HOTEL','','#ffb15a',9,1.5); t.material.color.setHex(0xffffff); place(t,0,T+2,9.3); const u=sign('SUNSET HOTEL','','#ffb15a',9,1.5); place(u,0,T+2,9.24,Math.PI); for (const x of [-4,0,4]) pole(x,9.27,T+.9,T+1.4,.05); }
+  place(sign('SUNSET HOTEL','Reception','#f0c987',3.4,.7),0,2.72,9.26); chunk++;
+  // yard
+  box(6.4,.35,12.4,21,.17,-1,M.white); floorPatch(5.6,11.6,21,-1,M.water,.36); collide(17.8,24.2,-7.2,5.2,.5);
+  car(-9,20.2,false,M.blue); car(8,21.4,false,M.orange); car(-22,-8,true,M.white); car(-21.5,8,true,M.teal);
+  for (const [x,z,d] of [[-6,15,1],[6,15,-1],[-20,-15,1],[20,-15,-1],[-19,3,1],[19,14,-1]]) streetLamp(x,z,d,0xffc680);
+  for (const [x,z] of [[-26.8,-20.8],[-25.9,-21],[26.9,22.6],[-10,-20.6]]) barrel(x,z); for (const [x,z,q] of [[26.6,-20.6,1.2],[-26.7,22.5,1.1],[-25.4,22.7,.8],[9.5,-20.5,1]]) crateBox(x,z,q);
+  for (const [x,z] of [[-20,18],[20,18],[-24,-2],[-19,-13],[19,-13],[25.8,8],[0,-19],[-10,-16],[11,-16],[-10,15],[11,15],[-21,13],[17,8],[-18,-5]]) map.graves.push({x,z,zone:0});
+  rubble(90,-27,27,-21,23,M.concrete,M.leaf); skyline(M.concrete); chunk=0;
+}
+
 export const MAPS = {
   adda:{name:'Orange City Bus Depot', level:'Easy', build:busAdda, bounds:[-56,56,-32,14], start:[0,9]},
   jail:{name:'Iron Jail Island', level:'Medium', build:jail, bounds:[-58,58,-24,22], start:[0,11]},
   farm:{name:'Misty Farm & Temple Ruins', level:'Hard', build:farm, bounds:[-62,62,-22,24], start:[0,12]},
+  hotel:{name:'Sunset Hotel', level:'Hard', build:hotel, bounds:[-28,28,-22,24], start:[0,18]},
 };
 
 export function loadMap(id) {
@@ -462,7 +541,7 @@ export function loadMap(id) {
   }
   materials(); colliders.length = 0; batches = new Map(); group = new THREE.Group(); scene.add(group);
   const def = MAPS[id];
-  map = {id, name:def.name, bounds:def.bounds, start:{x:def.start[0], z:def.start[1]}, barriers:[], stations:[], doors:[], glows:[], lamps:[], surfaces:[], loots:[], graves:[], pool:[], crate:null, lever:null, moon:null, powered:false};
+  map = {id, name:def.name, bounds:def.bounds, start:{x:def.start[0], z:def.start[1]}, barriers:[], stations:[], doors:[], glows:[], lamps:[], surfaces:[], vaults:[], loots:[], graves:[], pool:[], crate:null, lever:null, moon:null, powered:false};
   chunk=0; def.build();
   const flat = new Set([M.ground,M.soil,M.rock,M.floor,M.water]);
   for (const {mat,list} of batches.values()) { const mesh = new THREE.Mesh(mergeGeometries(list), mat); mesh.castShadow = !flat.has(mat); mesh.receiveShadow = true; group.add(mesh); }
@@ -499,11 +578,11 @@ export function groundAt(x, z, y=0) {
   return best;
 }
 /* ---- nav: one grid per storey, joined along the stairs, and a flow field over all of them ---- */
-const CELL=.5, LAYERS=3;
+const CELL=.5; let LAYERS=3;
 let X0=0, Z0=0, W=1, H=1, A=1, blocked = new Uint8Array(1), link = new Uint8Array(1);
 const layerOf = g => Math.max(0,Math.min(LAYERS-1,Math.floor(((g||0)+FLOOR/2)/FLOOR)));
 export function buildNav() {
-  const [x0,x1,z0,z1] = map.bounds; X0=x0; Z0=z0; W=Math.ceil((x1-x0)/CELL); H=Math.ceil((z1-z0)/CELL); A=W*H; blocked = new Uint8Array(A*LAYERS).fill(1,A); link = new Uint8Array(A*LAYERS);
+  const [x0,x1,z0,z1] = map.bounds; X0=x0; Z0=z0; W=Math.ceil((x1-x0)/CELL); H=Math.ceil((z1-z0)/CELL); A=W*H; LAYERS=Math.max(3,1+Math.round(Math.max(0,...map.surfaces.map(s=>s.y1))/FLOOR)); blocked = new Uint8Array(A*LAYERS).fill(1,A); link = new Uint8Array(A*LAYERS);
   // cells whose centre lies strictly inside the rectangle
   const cells = (a,b,c,d,fn) => { const i0=Math.max(0,Math.ceil((a-X0)/CELL-.5)), i1=Math.min(W-1,Math.floor((b-X0)/CELL-.5)), j0=Math.max(0,Math.ceil((c-Z0)/CELL-.5)), j1=Math.min(H-1,Math.floor((d-Z0)/CELL-.5)); for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++) fn(j*W+i); };
   for (const s of map.surfaces) { const l=Math.round(s.y0/FLOOR), ramp=s.y1>s.y0; cells(s.x0,s.x1,s.z0,s.z1,c=>{ blocked[l*A+c]=0; if (ramp) { blocked[(l+1)*A+c]=0; link[l*A+c]=1; } }); }
@@ -541,6 +620,19 @@ export function flowField() {
   };
 }
 
+/* window, railing or roof edge in front of someone who faces it: where a jump takes them, or null */
+export function vaultAt(p) {
+  const fx=-Math.sin(p.yaw), fz=-Math.cos(p.yaw), g=p.gy||0; let best=null, bd=1.15;
+  for (const v of map.vaults) {
+    if (Math.abs(g-v.y)>.3) continue;
+    const X=v.axis==='x', off=(X?p.z:p.x)-v.at, along=X?p.x:p.z, d=Math.abs(off), dir=-Math.sign(off);
+    if (d>=bd || along<v.a-.2 || along>v.b+.2 || (X?fz:fx)*dir<.5) continue;
+    const t=Math.max(v.a+.4,Math.min(v.b-.4,along)), q=X?{x:t,z:v.at+dir*.85}:{x:v.at+dir*.85,z:t}, c={...q,gy:v.y};
+    pushOut(c,.3); if (Math.hypot(c.x-q.x,c.z-q.z)>.12) continue;   // something stands right behind it
+    bd=d; best={x0:p.x,z0:p.z,x1:q.x,z1:q.z,y:v.y,t:0,drop:v.y-groundAt(q.x,q.z,v.y)};
+  }
+  return best;
+}
 // circle vs wall boxes
 export function pushOut(p, r) {
   const g = p.gy||0;

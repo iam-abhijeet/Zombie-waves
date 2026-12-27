@@ -1,4 +1,4 @@
-# Zombie Waves: QA report (2026-12-27, big maps, music and shouts)
+# Zombie Waves: QA report (2026-12-27, window jumping and Sunset Hotel)
 
 Status: **not signed off**. Script tests pass; human and real-device play is still pending.
 
@@ -11,12 +11,19 @@ Status: **not signed off**. Script tests pass; human and real-device play is sti
 | Depot street, round 8, 24 zombies, LMG firing | 57.9 | 16.7 ms | 16.8 ms | 0 |
 | Jail street, same | 60.1 | 16.7 ms | 16.8 ms | 0 |
 | Farm street, same | 59.4 | 16.7 ms | 16.8 ms | 0 |
+| Hotel yard, same | 58.2 | 16.7 ms | 16.9 ms | 0 |
+| Hotel corridor, same, first seconds | 52.7 | 16.7 ms | 33.3 ms | 1 |
+| Hotel corridor, after about 10 s | 58.2–60.0 | 16.7 ms | 16.8 ms | 0 |
 
 The display caps at 60. In 34,270 per-frame samples no zombie moved more than 0.5 m in one frame.
-The menu rows and the zombie movement samples are from before the maps were enlarged. An older version fell to 34.5 FPS while Blender used the whole GPU.
+The depot, jail and farm rows are from before window jumping was added; the menu rows and the zombie movement samples are from before the maps were enlarged. An older version fell to 34.5 FPS while Blender used the whole GPU.
 
 ## Checked by script (console errors 0)
-- Big maps: on all 3, a player and a zombie walked from the start to all 12 gun tables, upper floors and roofs included.
+- Windows: every building window, railing and roof edge jumped from each side that has a floor: 93 of 93 in the hotel,
+  136 of 136 on each other map, each landing on ground connected to the start. None of the 45 boarded windows can be jumped.
+- Full wave online, hotel, two tabs aiming and shooting by script: round 1 cleared; the guest left a room by the window,
+  then dropped from the balcony, and the host saw the same positions.
+- Big maps: on all 4, a player and a zombie walked from the start to all 12 gun tables, upper floors and roofs included.
 - Depot and jail: with the player upstairs, the first zombies arrived after about 20 s and attacked; the bot followed.
 - Gun table: take, swap (old gun stays), shoot; no prompt from the floor below.
 - Shouts: captions appear unprompted for player and bot, and on both screens in co-op. Voices used here: Google Hindi

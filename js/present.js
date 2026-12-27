@@ -297,7 +297,7 @@ function viewCamera(S, me, input, dt) {
   recoil *= Math.exp(-dt*12);
   if (me.moving && me.grounded!==false && !me.down) bob += dt*(me.sprinting?13:9);
   const h = {kabir:1.5, baba:1.6, meera:1.6}[me.char] || 1.66;
-  camera.position.set(me.x, (me.down?.55:h) + me.y + Math.sin(bob*2)*.022*(1-me.ads), me.z);
+  camera.position.set(me.x, (me.down?.55:h) - (me.vault?Math.sin(me.vault.t*Math.PI)*.75:0) + me.y + Math.sin(bob*2)*.022*(1-me.ads), me.z);
   // trauma shake: squared so small hits stay subtle, layered sines instead of random jitter
   trauma=Math.max(0,trauma-dt*1.4); shakeT+=dt; const q=trauma*trauma*settings.shake, n=k=>.6*Math.sin(shakeT*31+k)+.4*Math.sin(shakeT*57+k*2.3);
   camera.rotation.set(input.pitch+q*.045*n(1), input.yaw+q*.045*n(5), (me.down?.22:0)+q*.07*n(9), 'YXZ');

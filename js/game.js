@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rand, clamp, pick, settings } from './core.js';
 import { CHARS, GUNS, PERKS, DROPS, PRICE, CRATE_POOL, ZOMBIES, gunStats, kit } from './data.js';
-import { map, flowField, pushOut, rayWalls, setDoor, setPower, zoneOpen, groundAt } from './world.js';
+import { map, flowField, pushOut, rayWalls, vaultAt, setDoor, setPower, zoneOpen, groundAt } from './world.js';
 import { LINES } from './voice.js';
 
 export const newGun = (id, up=false) => { const s = gunStats({id,up}); return {id, up, mag:s.mag, res:s.res}; };
@@ -91,6 +91,11 @@ export function move(p, inp, dt) {
   p.sprintBlock = (p.sprintBlock||0)-dt;
   p.sprinting = can && !!inp.held.sprint && mz>.5 && !inp.held.ads && p.sprintBlock<=0 && p.reloadT<=0 && p.stamina>0.02;
   if (!p.perks.kadam) { p.stamina = clamp(p.stamina + (p.sprinting?-dt/5:dt/6), 0, 1); if (p.stamina<=0.02) p.sprintBlock=1.5; } else p.stamina=1;
+  if (p.vault) {   // on the way through a window or over a railing; then just fall
+    const v=p.vault, k=v.t=Math.min(1,v.t+dt/.5); p.x=v.x0+(v.x1-v.x0)*k; p.z=v.z0+(v.z1-v.z0)*k; p.y=v.y+Math.sin(k*Math.PI)*.6; p.vy=0; p.moving=false;
+    if (k>=1) { p.vault=null; p.grounded=false; p.gy=groundAt(p.x,p.z,p.y); } return;
+  }
+  if (p.grounded!==false && inp.pressed.jump && can && (p.vault=vaultAt(p))) { p.vault.y=p.y; return; }
   const speed = !can?0 : (p.sprinting?(p.perks.kadam?6.9:6) : inp.held.ads?2.3 : 3.8) * c.speed;
   const fx=-Math.sin(p.yaw), fz=-Math.cos(p.yaw);
   p.x += (fx*mz - fz*mx)*speed*dt; p.z += (fz*mz + fx*mx)*speed*dt;
@@ -340,6 +345,7 @@ function interact(p, dt) {
     else p.repairT=0;
     return '[F] Hold to repair (+10)';
   }
+  const v = !p.bot && vaultAt(p); if (v) return v.drop>1 ? '[JUMP] Jump down' : '[JUMP] Climb through';
   return '';
 }
 
@@ -441,7 +447,7 @@ function updateZombies(dt) {
         if (z.spitT<=0 && td>3.5 && td<11 && same) { const v={x:(target.x-z.x)/td,y:0,z:(target.z-z.z)/td}; if (rayWalls({x:z.x,y:z.y+1.5,z:z.z},v,td)>=td-.05) { z.aim={x:target.x,y:target.y,z:target.z}; z.windup=.7; } else z.spitT=.6; }
       }
       if (target && td>1.15) {
-        const d = td<1.8 ? null : target.field.dir(z.x,z.z,dir,z.gy), sp = z.speed*(td>18?1.7:1);   // far away and unseen: hurry up
+        const d = td<1.8 ? null : target.field.dir(z.x,z.z,dir,z.gy), way = target.field.steps(z.x,z.z,z.gy), sp = z.speed*(way>36||way<0?1.7:1);   // a long way to go: hurry up
         if (d) { z.x+=d.x*sp*dt; z.z+=d.z*sp*dt; z.yaw=Math.atan2(d.x,d.z); }
         else if (same) moveToward(z, target.x, target.z, dt, z.speed);
       } else if (target) {
@@ -472,7 +478,7 @@ function newRound() {
     p.nades=2;
     if (p.out && !p.gone) { // back from the dead with the starting kit
       p.out=false; p.down=false; p.hp=p.max=CHARS[p.char].hp; p.perks={}; startGuns(p);
-      const host = standing().find(o=>o!==p); p.x=host?host.x:map.start.x; p.z=host?host.z:map.start.z; p.y=p.gy=host?host.gy||0:0; p.grounded=true; p.vy=0; p.tp++;
+      const host = standing().find(o=>o!==p); p.x=host?host.x:map.start.x; p.z=host?host.z:map.start.z; p.y=p.gy=host?host.gy||0:0; p.grounded=true; p.vy=0; p.vault=null; p.tp++;
     }
   }
 }
